@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: discipline-enforcer
+    runtime: node
+    plan: free
+    buildCommand: npm install && npx prisma generate && npx prisma db push && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: NTFY_TOPIC
+        sync: false
+      - key: NTFY_SERVER
+        value: https://ntfy.sh
+      - key: WHATSAPP_API_KEY
+        sync: false
+      - key: WHATSAPP_PHONE
+        sync: false
+      - key: NODE_ENV
+        value: production

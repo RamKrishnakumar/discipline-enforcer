@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Frequency {
+  DAILY
+  EVERY_N_DAYS
+}
+
+enum BlockState {
+  UPCOMING
+  ACTIVE_UNSTARTED
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+  OVERRUN_VIOLATION
+}
+
+model ScheduleTemplate {
+  id                 String   @id @default(uuid())
+  title              String
+  description        String?
+  startTime          String
+  endTime            String
+  frequency          Frequency @default(DAILY)
+  frequencyDays      Int?
+  requiresProofOfWork Boolean @default(false)
+  requiresConfirmation Boolean @default(false)
+  confirmationLabel  String?
+  isHardStop         Boolean  @default(false)
+  hardStopMinutes    Int?
+  priority           Int      @default(0)
+  isActive           Boolean  @default(true)
+  sortOrder          Int      @unique
+  streakTaskKey      String?  @unique
+  gateKeepers        String[] @default([])
+  rotationProjects   String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  dailyInstances DailyBlockInstance[]
+}
+
+model DailyBlockInstance {
+  id              String     @id @default(uuid())
+  templateId      String
+  date            String
+  state           BlockState @default(UPCOMING)
+  startedAt       DateTime?
+  completedAt     DateTime?
+  proofOfWork     String?
+  confirmationAt  DateTime?
+  escalationCount Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  template ScheduleTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, date])
+}
+
+model TaskStreak {
+  id                String   @id @default(uuid())
+  taskKey           String   @unique
+  currentStreak     Int      @default(0)
+  longestStreak     Int      @default(0)
+  lastCompletedDate String?
+  lastCheckedDate   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model NotificationLog {
+  id         String   @id @default(uuid())
+  channel    String
+  eventKey   String
+  templateId String?
+  date       String
+  sentAt     DateTime @default(now())
+
+  @@unique([channel, eventKey])
+}
+
+model AppSettings {
+  id                  String   @id @default("singleton")
+  pinHash             String
+  ntfyTopic           String?
+  ntfyServer          String?  @default("https://ntfy.sh")
+  whatsappApiKey      String?
+  whatsappPhone       String?
+  webPushSubscription Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
